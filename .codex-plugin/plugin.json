@@ -2,7 +2,9 @@
   "name": "synapse",
   "version": "0.1.0",
   "description": "Synapse org-memory MCP server and usage skill for Codex.",
-  "author": { "name": "Synheart" },
+  "author": {
+    "name": "Synheart"
+  },
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
@@ -10,7 +12,13 @@
     "shortDescription": "Org-memory for your coding agent",
     "developerName": "Synheart",
     "category": "Coding",
-    "capabilities": ["Interactive"],
-    "defaultPrompt": ["Recall what we decided about this code before changing it."]
+    "capabilities": [
+      "Interactive"
+    ],
+    "defaultPrompt": [
+      "Recall what we decided about this code before changing it."
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
   }
 }

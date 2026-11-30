@@ -2,5 +2,8 @@
   "name": "synapse",
   "version": "0.1.0",
   "description": "Synapse org-memory MCP server and usage skill for Claude Code.",
-  "author": { "name": "Synheart" }
+  "author": {
+    "name": "Synheart"
+  },
+  "icon": "./assets/icon.png"
 }
