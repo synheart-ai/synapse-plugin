@@ -40,7 +40,11 @@ codex mcp list    # synapse -> OAuth, enabled
 Bump `version` in both `plugin.json` files, merge to `main`. Users update with
 `/plugin marketplace update synheart` or `codex plugin marketplace upgrade synheart`.
 
-## Before a public directory listing
+## License and privacy
 
-Needs a `LICENSE` (or `license` in `plugin.json`), an icon (square PNG, 512-2048 px) and
-`privacyPolicyUrl` in `plugin.json`. Check with `claude plugin validate . --profile directory`.
+MIT, see [LICENSE](LICENSE). Privacy policy: https://synapse.work/privacy-policy
+
+The plugin itself stores nothing and sends nothing. It only configures your agent to
+connect to the Synapse MCP server; what that server receives is covered by the policy above.
+
+Public directory check: `claude plugin validate . --profile directory`.

@@ -5,5 +5,7 @@
   "author": {
     "name": "Synheart"
   },
-  "icon": "./assets/icon.png"
+  "icon": "./assets/icon.png",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://synapse.work/privacy-policy"
 }

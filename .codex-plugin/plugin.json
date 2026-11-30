@@ -19,6 +19,9 @@
       "Recall what we decided about this code before changing it."
     ],
     "composerIcon": "./assets/icon.png",
-    "logo": "./assets/icon.png"
-  }
+    "logo": "./assets/icon.png",
+    "privacyPolicyURL": "https://synapse.work/privacy-policy"
+  },
+  "license": "MIT",
+  "privacyPolicyUrl": "https://synapse.work/privacy-policy"
 }
