@@ -1,0 +1,12 @@
+{
+  "name": "synheart",
+  "owner": { "name": "Synheart" },
+  "description": "Synheart plugins for Claude Code.",
+  "plugins": [
+    {
+      "name": "synapse",
+      "source": "./",
+      "description": "Synapse org-memory for Claude Code: recall decisions, ground changes in why code exists, keep memory true."
+    }
+  ]
+}
