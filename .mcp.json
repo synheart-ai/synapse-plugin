@@ -2,7 +2,13 @@
   "mcpServers": {
     "synapse": {
       "type": "http",
-      "url": "https://api.synheart.ai/synapse/v1/mcp"
+      "url": "https://api.synheart.ai/synapse/v1/mcp",
+      "headers": {
+        "X-Synheart-Plugin": "synapse-plugin/0.1.0"
+      },
+      "http_headers": {
+        "X-Synheart-Plugin": "synapse-plugin/0.1.0"
+      }
     }
   }
 }
