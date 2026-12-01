@@ -21,10 +21,29 @@ codex mcp login synapse
 
 ## Verify
 
+In Claude Code, run `/mcp`: the plugin's `synapse` server shows there, and you sign in
+from it. (`claude mcp list` in a terminal does not show plugin servers.) `/synapse:check`
+checks the rest of the setup.
+
 ```bash
-claude mcp list   # plugin:synapse:synapse -> connected
 codex mcp list    # synapse -> OAuth, enabled
 ```
+
+## Commands (Claude Code)
+
+| Command | What it does |
+|---|---|
+| `/synapse:check` | Checks this machine's setup (MCP server, guard hooks, intent check, telemetry) with `synheart synapse setup --check` and says what to fix. |
+| `/synapse:progress [days]` | Reports adoption, intent checks, agent interventions, delivery and token efficiency over the last 30 days (or `days`), with how to read each number. |
+
+Codex gets the skill only; its plugins have no commands.
+
+## Getting the most out of it
+
+The skill tells your agent to ask Synapse first for org questions (with its own focused
+query), to check `related_context` before editing, and to record with `set_validity`
+whether a recalled decision still holds. For setup, daily habits and how to read results
+over time, see [Getting the most out of Synapse](https://docs.synheart.ai/synapse/best-practices).
 
 ## Notes
 
