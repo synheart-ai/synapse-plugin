@@ -15,8 +15,11 @@ Check this machine's Synapse setup and report it to the user.
 3. Report one line per step: done, or what is missing and the exact `fix` command. The
    user runs fixes in their own terminal; the CLI refuses setup commands from an agent's
    shell, so do not run them.
-4. Run `claude mcp list` and check that one Synapse server is connected. If both
-   `plugin:synapse:synapse` and a user-scope `synapse` are listed, say they duplicate each
-   other and that `claude mcp remove synapse --scope user` keeps only the plugin's.
+4. This command comes from the Synapse plugin, which already configures the Synapse MCP
+   server, and `claude mcp list` does not show plugin servers. Run `claude mcp list`: any
+   other server whose URL is `https://api.synheart.ai/synapse/v1/mcp` duplicates the
+   plugin's and gives the agent every Synapse tool twice. Say so, with the fix
+   `claude mcp remove <its name> --scope user`. A server on another URL (a dev or staging
+   Synapse) is not a duplicate.
 
 End with one line: ready, or the number of steps left. No other commentary.
