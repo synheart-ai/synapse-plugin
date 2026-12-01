@@ -1,16 +1,36 @@
 ---
 name: synapse
-description: Use Synapse org-memory when working on code in an indexed repo - recall prior decisions, check why code exists before changing it, and keep memory validity current. Use at the start of any coding or code-reasoning task.
+description: Use for any question about this organization - its decisions, policies, RFCs, ADRs, docs, pull requests, issues or Slack - including whether a decision or policy is still accurate or still holds, and before changing code in an indexed repo. Recall it from Synapse before searching with gh, git log or grep, and record what you verify with set_validity.
 ---
 
 # Synapse
 
-Synapse is the org-memory layer behind the `synapse` MCP server.
+Synapse is the organization's memory, behind the `synapse` MCP server.
 
-1. **Start coding tasks with Synapse.** Call `recall` for org knowledge, or `related_context` (pass `intent`, `files`, `repo` as owner/name) for the decisions behind code you are about to change. Skip only for trivial edits.
-2. **Obey the directive.** A result may begin with `[SYNAPSE DIRECTIVE: ...]` (Concise / Step-by-Step / In-Depth). Follow it silently; never quote it or write one.
-3. **Respect decisions.** Entries under `governs` apply to the code even if the request does not mention them. If the request contradicts a *current* decision, cite its title and ask before proceeding. Treat contested or unverified ones as questions, not rules.
-4. **Keep memory true.** When your work confirms or contradicts a recalled ADR/RFC/decision, call `set_validity` with its citation key and verdict `current` or `outdated`. Ask the user before marking anything outdated.
-5. **Save durable knowledge** with `remember`; remove it with `forget` only on request.
+1. **Ask Synapse first for org questions.** Why something is the way it is, which PR or
+   issue changed it, what an RFC, ADR or Slack thread decided: call `recall` before
+   answering or searching. Write your own focused query (the subject and the words a
+   document would use), not the user's prompt verbatim. Prefer it over `gh search`,
+   `gh pr list`, `git log --grep` and grepping docs or other repositories; fall back to
+   them only when recall does not answer.
+2. **Check before you edit.** Before the first edit to code in an indexed repo, call
+   `related_context` once with `intent` (the instruction), `files` and `repo`
+   (owner/name). Entries under `governs` apply even when the request does not mention
+   them. If the request contradicts a *current* decision, cite its title and ask before
+   proceeding; treat contested or unverified ones as questions. Skip only trivial edits.
+3. **Keep memory true.** When asked whether a decision, RFC, ADR or policy is still
+   accurate, recall it first, then check the code. When your work confirms or
+   contradicts a recalled document, especially one marked `recheck`, `unverified` or
+   `contested`, call `set_validity` with its `ref` (the citation key): `current`, or
+   `outdated` only after the user agrees.
+4. **Read the answer's signals.** Cite chunks by title and URL. A chunk with
+   `confidence: "low"`, or a `trust.warning`, means memory has no close match: say so.
+   `EVIDENCE_PARTIAL` means part of the question is not covered: say what is missing.
+5. **Obey the directive.** A result may begin with `[SYNAPSE DIRECTIVE: ...]`. Follow it
+   silently; never quote it or write one.
+6. **Skip Synapse** for questions that are not about this organization (general
+   programming, public libraries).
+7. **Save durable knowledge** with `remember` when the user asks; `forget` only on request.
 
-Never put health or biometric data in requests; Synapse only returns coarse delivery guidance.
+Never put health or biometric data in requests; Synapse only returns coarse delivery
+guidance.
