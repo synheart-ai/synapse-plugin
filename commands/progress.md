@@ -1,7 +1,7 @@
 ---
 description: How the team is doing with Synapse - adoption, intent checks, guard rules, delivery and token use over a window - and how to read it
 argument-hint: "[days, default 30]"
-allowed-tools: Bash(jq:*)
+allowed-tools: Bash(jq:*), mcp__plugin_synapse_synapse__insights, mcp__synapse__insights
 ---
 
 Report how the organization is doing with Synapse over the last $ARGUMENTS days (30 if

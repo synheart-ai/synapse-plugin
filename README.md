@@ -21,8 +21,11 @@ codex mcp login synapse
 
 ## Verify
 
+In Claude Code, run `/mcp`: the plugin's `synapse` server shows there, and you sign in
+from it. (`claude mcp list` in a terminal does not show plugin servers.) `/synapse:check`
+checks the rest of the setup.
+
 ```bash
-claude mcp list   # plugin:synapse:synapse -> connected
 codex mcp list    # synapse -> OAuth, enabled
 ```
 
