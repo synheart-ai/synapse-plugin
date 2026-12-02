@@ -5,6 +5,16 @@
   "author": {
     "name": "Synheart"
   },
+  "homepage": "https://docs.synheart.ai/synapse/connect-agents",
+  "repository": "https://github.com/synheart-ai/synapse-plugin",
+  "keywords": [
+    "synapse",
+    "org-memory",
+    "mcp",
+    "decisions",
+    "adr",
+    "rfc"
+  ],
   "icon": "./assets/icon.png",
   "license": "MIT",
   "privacyPolicyUrl": "https://synapse.work/privacy-policy"

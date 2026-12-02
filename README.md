@@ -1,7 +1,11 @@
 # Synapse plugin (Claude Code + Codex)
 
-Connects your coding agent to [Synapse](https://synheart.ai) org-memory over MCP and
+Connects your coding agent to [Synapse](https://synapse.work) org-memory over MCP and
 adds a usage skill. Requires a Synapse organization account.
+
+Full guide: [Connect your agents](https://docs.synheart.ai/synapse/connect-agents) ·
+[Getting the most out of Synapse](https://docs.synheart.ai/synapse/best-practices) ·
+[Privacy policy](https://synapse.work/privacy-policy)
 
 ## Claude Code
 
