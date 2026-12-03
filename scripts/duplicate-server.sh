@@ -99,32 +99,26 @@ found=$(
 # Quote a name for the shell when it needs it.
 q() { case "$1" in *[!A-Za-z0-9_.-]*) printf "'%s'" "$1" ;; *) printf '%s' "$1" ;; esac; }
 
-msg="Synapse is set up twice: this plugin provides it, and so does"
-fixes=""
-n=0
+# One line per extra server, each with what removes it. "\\n" is a JSON newline.
+nl='\n'
+msg="Synapse is set up twice, so Claude sees every Synapse tool twice. The Synapse plugin already provides it; remove the extra:"
 while read -r scope name; do
 	[ -n "$name" ] || continue
-	n=$((n + 1))
-	[ "$n" -gt 1 ] && msg="$msg, and"
 	case "$scope" in
 	user)
-		msg="$msg the \\\"$name\\\" server in your user config"
-		fixes="$fixes claude mcp remove $(q "$name") --scope user;"
+		msg="$msg$nl- \\\"$name\\\" (your user config): run  claude mcp remove $(q "$name") --scope user"
 		;;
 	local)
-		msg="$msg the \\\"$name\\\" server in your local config for this project"
-		fixes="$fixes claude mcp remove $(q "$name") --scope local;"
+		msg="$msg$nl- \\\"$name\\\" (your config for this project): run  claude mcp remove $(q "$name") --scope local"
 		;;
 	project)
-		msg="$msg the \\\"$name\\\" server in this repository's .mcp.json"
-		fixes="$fixes add \\\"$name\\\" to disabledMcpjsonServers in .claude/settings.local.json (turns it off for you only);"
+		msg="$msg$nl- \\\"$name\\\" (this repository's .mcp.json, shared with your team): turn it off for you only by adding  \\\"disabledMcpjsonServers\\\": [\\\"$name\\\"]  to .claude/settings.local.json"
 		;;
 	esac
 done <<EOF
 $found
 EOF
-fixes=${fixes%;}
-msg="$msg, so Claude sees every Synapse tool twice. Remove the extra:$fixes. Then restart Claude Code."
+msg="$msg${nl}Then restart Claude Code."
 
 printf '{"systemMessage":"%s","hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s Use the Synapse plugin tools and not the duplicate."}}\n' "$msg" "$msg"
 exit 0
