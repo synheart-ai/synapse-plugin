@@ -189,6 +189,28 @@ check "large config" 'claude mcp remove synapse --scope user'
 took=$(($(date +%s) - start))
 [ "$took" -le 3 ] || { echo "FAIL large config took ${took}s"; fail=1; }
 
+setup minified
+# The same size on a single line (a minified file) must stay fast too.
+{
+	printf '{"mcpServers":{"synapse":{"type":"http","url":"%s"}},"projects":{' "$url"
+	i=0
+	while [ $i -lt 8000 ]; do
+		printf '"/repo/%d":{"allowedTools":[],"history":[{"display":"prompt, with {braces} and [brackets] %d","pastedContents":{}}],"mcpServers":{}},' $i $i
+		i=$((i + 1))
+	done
+	printf '"/end":{}}}'
+} >"$home/.claude.json"
+start=$(date +%s)
+check "minified config on one line" 'claude mcp remove synapse --scope user'
+took=$(($(date +%s) - start))
+[ "$took" -le 3 ] || { echo "FAIL minified config took ${took}s"; fail=1; }
+
+setup dash
+cat >"$home/.claude.json" <<EOF
+{"mcpServers": {"-syn": {"url": "$url"}}}
+EOF
+check "name starting with a dash" 'claude mcp remove --scope user -- -syn'
+
 setup broken
 printf '{"mcpServers": {"synapse": {"url": "%s"' "$url" >"$home/.claude.json"
 check "truncated config still exits 0" ''

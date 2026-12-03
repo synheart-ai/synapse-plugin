@@ -84,8 +84,17 @@ FNR == 1 {
 	d = 0; instr = 0
 	kind = FILENAME == cfg ? "cfg" : FILENAME == mcpjson ? "mcp" : "settings"
 }
+# Each token re-slices the rest of its line, so a long line (a minified file)
+# is first cut after every comma and brace. A cut inside a string loses
+# nothing: the walker joins a string across pieces without a separator.
 {
-	s = $0; n = length(s); i = 1
+	if (length($0) <= 512) { scan($0); next }
+	s = $0; gsub(/[,{]/, "&\n", s)
+	np = split(s, piece, "\n")
+	for (pi = 1; pi <= np; pi++) scan(piece[pi])
+}
+function scan(s,   n, i, rest, p, c) {
+	n = length(s); i = 1
 	while (i <= n) {
 		rest = substr(s, i)
 		if (instr) {
@@ -118,6 +127,8 @@ END {
 
 # Quote a name for the shell when it needs it.
 q() { case "$1" in *[!A-Za-z0-9_.-]*) printf "'%s'" "$1" ;; *) printf '%s' "$1" ;; esac; }
+# The remove command for a server, with -- before a name that starts with a dash.
+rmcmd() { case "$1" in -*) printf 'claude mcp remove --scope %s -- %s' "$2" "$(q "$1")" ;; *) printf 'claude mcp remove %s --scope %s' "$(q "$1")" "$2" ;; esac; }
 
 # One line per extra server, each with what removes it. "\\n" is a JSON newline.
 nl='\n'
@@ -126,10 +137,10 @@ while read -r scope name; do
 	[ -n "$name" ] || continue
 	case "$scope" in
 	user)
-		msg="$msg$nl- \\\"$name\\\" (your user config): run  claude mcp remove $(q "$name") --scope user"
+		msg="$msg$nl- \\\"$name\\\" (your user config): run  $(rmcmd "$name" user)"
 		;;
 	local)
-		msg="$msg$nl- \\\"$name\\\" (your config for this project): run  claude mcp remove $(q "$name") --scope local"
+		msg="$msg$nl- \\\"$name\\\" (your config for this project): run  $(rmcmd "$name" local)"
 		;;
 	project)
 		msg="$msg$nl- \\\"$name\\\" (this repository's .mcp.json, shared with your team): turn it off for you only by adding  \\\"disabledMcpjsonServers\\\": [\\\"$name\\\"]  to .claude/settings.local.json"
