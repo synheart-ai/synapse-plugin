@@ -1,6 +1,6 @@
 {
   "name": "synapse",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Synapse org-memory MCP server and usage skill for Claude Code.",
   "author": {
     "name": "Synheart"
@@ -15,6 +15,7 @@
     "adr",
     "rfc"
   ],
+  "hooks": "./hooks/claude-code.json",
   "icon": "./assets/icon.png",
   "license": "MIT",
   "privacyPolicyUrl": "https://synapse.work/privacy-policy"

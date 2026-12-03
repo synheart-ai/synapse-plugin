@@ -1,0 +1,17 @@
+{
+  "description": "Warns at session start when another MCP server duplicates the plugin's Synapse server",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/duplicate-server.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
