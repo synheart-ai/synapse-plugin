@@ -15,6 +15,11 @@ Full guide: [Connect your agents](https://docs.synheart.ai/synapse/connect-agent
 /mcp    # authenticate "synapse" (OAuth, browser)
 ```
 
+Or run `synheart synapse setup` (synheart CLI 0.45.0 or later): it installs the plugin for
+all your projects, with the guard hooks, the intent check and telemetry. The plugin is
+how Claude Code and Codex connect to Synapse; don't also add a `synapse` server with
+`claude mcp add`.
+
 ## Codex
 
 ```bash
