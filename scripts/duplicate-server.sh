@@ -2,98 +2,118 @@
 # Warns, at the start of each Claude Code session, when an MCP server outside
 # this plugin also points at Synapse. The plugin already provides that server,
 # so a second one gives Claude every Synapse tool twice. Any name and every
-# scope count: user and local servers in ~/.claude.json, project servers in the
-# repository's .mcp.json unless you turned them off (disabledMcpjsonServers).
-# It only reads; it never changes your configuration.
+# scope count: user and local servers in ~/.claude.json and project servers in
+# the repository's .mcp.json, by url or as an mcp-remote style argument. Servers
+# you turned off (/mcp, disabledMcpjsonServers) do not count, and nothing is a
+# duplicate while the plugin's own server is turned off. It only reads; it never
+# changes your configuration.
 #
 # POSIX sh and awk only, so it runs wherever Claude Code runs hooks, without
-# jq, Python or Node. It prints nothing and exits 0 when there is no duplicate,
-# and on any error, so a broken check never gets in the way of a session.
+# jq, Python or Node. It reads each file once, line by line, so a large
+# ~/.claude.json stays fast. It prints nothing and exits 0 when there is no
+# duplicate, and on any error, so a broken check never gets in the way of a
+# session.
 
 url="https://api.synheart.ai/synapse/v1/mcp"
 cfg="${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"
 [ -f "$cfg" ] || cfg="$HOME/.claude.json"
 settings="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
 dir="${CLAUDE_PROJECT_DIR:-$PWD}"
+real=$(cd "$dir" 2>/dev/null && pwd -P) || real="$dir"
 mcpjson="$dir/.mcp.json"
 
-# Lines "<scope> <name>" for each server whose url is ours.
-found=$(
-	for f in "$cfg" "$mcpjson"; do
-		[ -f "$f" ] && grep -qF "$url" "$f" 2>/dev/null || continue
-		kind=user
-		[ "$f" = "$mcpjson" ] && kind=project
-		# For a project server, first read where you may have turned it off.
-		set --
-		if [ "$kind" = project ]; then
-			for o in "$cfg" "$dir/.claude/settings.local.json" "$dir/.claude/settings.json" "$settings"; do
-				[ -f "$o" ] && set -- "$@" "$o"
-			done
-		fi
-		# Paths go through the environment: awk -v would read a Windows
-		# path's backslashes as escapes.
-		SYN_DIR="$dir" SYN_TARGET="$f" SYN_CFG="$cfg" awk -v kind="$kind" -v want="$url" '
-		BEGIN { dir = path(ENVIRON["SYN_DIR"]); target = ENVIRON["SYN_TARGET"]; cfg = ENVIRON["SYN_CFG"] }
-		function unesc(v) { gsub(/\\\\/, "\\", v); gsub(/\\\//, "/", v); return v }
-		# One spelling for a project path: forward slashes, no trailing slash,
-		# a lower-case Windows drive letter.
-		function path(v) {
-			gsub(/\\/, "/", v); sub(/\/$/, "", v)
-			if (v ~ /^[A-Za-z]:/) v = tolower(substr(v, 1, 1)) substr(v, 2)
-			return v
+# Only files that name our host can hold a duplicate (with or without escaped
+# slashes). The plugin's own repository ships the plugin's .mcp.json, which is
+# the plugin's server, not a second one.
+host="api.synheart.ai"
+has() { [ -f "$1" ] && grep -qF "$host" "$1" 2>/dev/null; }
+if ! has "$mcpjson" || grep -qF "X-Synheart-Plugin" "$mcpjson" 2>/dev/null; then
+	mcpjson=""
+fi
+# ~/.claude.json is still read for a project duplicate: it records the project
+# servers you turned off.
+has "$cfg" || { [ -n "$mcpjson" ] && [ -f "$cfg" ]; } || cfg=""
+[ -n "$cfg$mcpjson" ] || exit 0
+
+# Settings files are read only for disabledMcpjsonServers.
+set --
+for f in "$dir/.claude/settings.local.json" "$dir/.claude/settings.json" "$settings"; do
+	[ -f "$f" ] && set -- "$@" "$f"
+done
+[ -n "$cfg" ] && set -- "$cfg" "$@"
+[ -n "$mcpjson" ] && set -- "$@" "$mcpjson"
+
+# Paths go through the environment: awk -v would read a Windows path's
+# backslashes as escapes.
+found=$(SYN_DIR="$dir" SYN_REAL="$real" SYN_CFG="$cfg" SYN_MCPJSON="$mcpjson" awk -v want="$url" '
+BEGIN {
+	dir = path(ENVIRON["SYN_DIR"]); real = path(ENVIRON["SYN_REAL"])
+	cfg = ENVIRON["SYN_CFG"]; mcpjson = ENVIRON["SYN_MCPJSON"]
+}
+function unesc(v) { gsub(/\\\//, "/", v); gsub(/\\\\/, "\\", v); return v }
+# One spelling for a project path: forward slashes, no trailing slash, a
+# lower-case Windows drive letter.
+function path(v) {
+	gsub(/\\/, "/", v); sub(/\/$/, "", v)
+	if (v ~ /^[A-Za-z]:/) v = tolower(substr(v, 1, 1)) substr(v, 2)
+	return v
+}
+function here(k) { k = path(unesc(k)); return k == dir || k == real }
+function ours(v) { v = unesc(v); sub(/\/$/, "", v); return v == want }
+# A server entry s.<name>.url, or s.<name>.args[i] for a stdio bridge such as
+# mcp-remote, where s is the mcpServers object at depth b.
+function server(b, v) {
+	if (d == b + 2 && key[b + 2] == "url" && ours(v)) return 1
+	return d == b + 3 && key[b + 2] == "args" && ours(v)
+}
+function emit(v) {
+	if (kind == "cfg") {
+		if (key[1] == "mcpServers" && server(1, v)) user[key[2]] = 1
+		else if (key[1] == "projects" && here(key[2])) {
+			if (key[3] == "mcpServers" && server(3, v)) local[key[4]] = 1
+			else if (d == 4 && key[3] == "disabledMcpServers") off[v] = 1
+			else if (d == 4 && key[3] == "disabledMcpjsonServers") offjson[v] = 1
 		}
-		function emit(v) {
-			# Files before the target only say which project servers are off.
-			if (wf != target) {
-				if (wf == cfg && d == 4 && key[1] == "projects" && path(unesc(key[2])) == dir && key[3] == "disabledMcpjsonServers")
-					disabled[v] = 1
-				else if (wf != cfg && d == 2 && key[1] == "disabledMcpjsonServers")
-					disabled[v] = 1
-				return
-			}
-			if (key[d] != "url") return
-			v = unesc(v); sub(/\/$/, "", v)
-			if (v != want) return
-			if (d == 3 && key[1] == "mcpServers") out[kind, key[2]] = 1
-			else if (kind == "user" && d == 5 && key[1] == "projects" && path(unesc(key[2])) == dir && key[3] == "mcpServers") out["local", key[4]] = 1
+	} else if (kind == "mcp") {
+		if (key[1] == "mcpServers" && server(1, v)) project[key[2]] = 1
+	} else if (d == 2 && key[1] == "disabledMcpjsonServers") offjson[v] = 1
+}
+# A JSON walker that keeps its state across lines: key[k] is the key (or
+# array index) at depth k. It jumps between tokens with match().
+FNR == 1 {
+	d = 0; instr = 0
+	kind = FILENAME == cfg ? "cfg" : FILENAME == mcpjson ? "mcp" : "settings"
+}
+{
+	s = $0; n = length(s); i = 1
+	while (i <= n) {
+		rest = substr(s, i)
+		if (instr) {
+			p = match(rest, /["\\]/)
+			if (!p) { str = str rest; break }
+			str = str substr(rest, 1, p - 1)
+			if (substr(rest, p, 1) == "\\") { str = str substr(rest, p, 2); i += p + 1; continue }
+			i += p; instr = 0
+			if (d > 0 && typ[d] == "o" && expkey[d]) { key[d] = str; expkey[d] = 0 }
+			else emit(str)
+			continue
 		}
-		# A small JSON walker: key[k] is the key (or array index) at depth k.
-		function walk(s,   n, i, j, c, ch, str) {
-			n = length(s); d = 0; i = 1
-			while (i <= n) {
-				c = substr(s, i, 1)
-				if (c == "\"") {
-					j = i + 1; str = ""
-					while (j <= n) {
-						ch = substr(s, j, 1)
-						if (ch == "\\") { str = str substr(s, j, 2); j += 2; continue }
-						if (ch == "\"") break
-						str = str ch; j++
-					}
-					i = j + 1
-					if (d > 0 && typ[d] == "o" && expkey[d]) { key[d] = str; expkey[d] = 0 }
-					else emit(str)
-					continue
-				}
-				if (c == "{") { d++; typ[d] = "o"; expkey[d] = 1; key[d] = "" }
-				else if (c == "[") { d++; typ[d] = "a"; idx[d] = 0; key[d] = 0 }
-				else if (c == "}" || c == "]") d--
-				else if (c == ",") { if (typ[d] == "o") expkey[d] = 1; else key[d] = ++idx[d] }
-				i++
-			}
-		}
-		FNR == 1 && NR > 1 { wf = last; walk(buf); buf = "" }
-		{ buf = buf $0 "\n"; last = FILENAME }
-		END {
-			wf = last; walk(buf)
-			for (k in out) {
-				split(k, p, SUBSEP)
-				if (p[1] == "project" && (p[2] in disabled)) continue
-				print p[1], p[2]
-			}
-		}' "$@" "$f" 2>/dev/null
-	done | sort -u
-) || exit 0
+		p = match(rest, /[]["{},]/)
+		if (!p) break
+		c = substr(rest, p, 1); i += p
+		if (c == "\"") { instr = 1; str = "" }
+		else if (c == "{") { d++; typ[d] = "o"; expkey[d] = 1; key[d] = "" }
+		else if (c == "[") { d++; typ[d] = "a"; idx[d] = 0; key[d] = 0 }
+		else if (c == "}" || c == "]") { if (d > 0) d-- }
+		else if (c == ",") { if (typ[d] == "o") expkey[d] = 1; else key[d] = ++idx[d] }
+	}
+}
+END {
+	if ("plugin:synapse:synapse" in off) exit
+	for (k in user) if (!(k in off)) print "user", k
+	for (k in local) if (!(k in off)) print "local", k
+	for (k in project) if (!(k in off) && !(k in offjson)) print "project", k
+}' "$@" 2>/dev/null | sort -u) || exit 0
 [ -n "$found" ] || exit 0
 
 # Quote a name for the shell when it needs it.

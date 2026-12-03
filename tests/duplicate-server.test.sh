@@ -128,6 +128,67 @@ EOF
 check "Windows project path with backslashes" 'claude mcp remove synapse --scope local'
 pdir=""
 
+setup turned-off
+cat >"$home/.claude.json" <<EOF
+{"mcpServers": {"x": {"url": "$url"}}, "projects": {"$tmp/turned-off/proj": {"disabledMcpServers": ["x"]}}}
+EOF
+check "server turned off in /mcp for this project" -
+
+setup plugin-off
+cat >"$home/.claude.json" <<EOF
+{"mcpServers": {"synapse": {"url": "$url"}}, "projects": {"$tmp/plugin-off/proj": {"disabledMcpServers": ["plugin:synapse:synapse"]}}}
+EOF
+check "plugin's own server turned off" -
+
+setup plugin-repo
+cat >"$proj/.mcp.json" <<EOF
+{"mcpServers": {"synapse": {"type": "http", "url": "$url", "headers": {"X-Synheart-Plugin": "synapse-plugin/0.2.1"}}}}
+EOF
+check "the plugin's own repository" -
+
+setup escaped
+cat >"$home/.claude.json" <<'EOF'
+{"mcpServers": {"synapse": {"url": "https:\/\/api.synheart.ai\/synapse\/v1\/mcp"}}}
+EOF
+check "url with escaped slashes" 'claude mcp remove synapse --scope user'
+
+setup bridge
+cat >"$proj/.mcp.json" <<EOF
+{"mcpServers": {"synapse-remote": {"command": "npx", "args": ["-y", "mcp-remote", "$url"]}}}
+EOF
+check "stdio bridge (mcp-remote)" '\"synapse-remote\"'
+
+setup symlink
+ln -s "$proj" "$tmp/symlink/link"
+cat >"$home/.claude.json" <<EOF
+{"projects": {"$(cd "$proj" && pwd -P)": {"mcpServers": {"synapse": {"url": "$url"}}}}}
+EOF
+pdir="$tmp/symlink/link"
+check "project reached through a symlink" 'claude mcp remove synapse --scope local'
+pdir=""
+
+setup large
+# A large ~/.claude.json (about 1.5 MB of project history) must stay fast.
+{
+	printf '{"mcpServers": {"synapse": {"type": "http", "url": "%s"}},\n "projects": {\n' "$url"
+	i=0
+	while [ $i -lt 400 ]; do
+		printf '  "/repo/%d": {\n    "allowedTools": [],\n    "history": [\n' $i
+		j=0
+		while [ $j -lt 20 ]; do
+			printf '      {"display": "a long prompt with \\"quotes\\", {braces} and [brackets], number %d, padding padding padding padding padding padding padding padding padding", "pastedContents": {}},\n' $j
+			j=$((j + 1))
+		done
+		printf '      {"display": "last"}\n    ],\n    "mcpServers": {}\n  },\n'
+		i=$((i + 1))
+	done
+	printf '  "/end": {}\n }\n}\n'
+} >"$home/.claude.json"
+start=$(date +%s)
+check "large config" 'claude mcp remove synapse --scope user'
+took=$(($(date +%s) - start))
+[ "$took" -le 3 ] || { echo "FAIL large config took ${took}s"; fail=1; }
+
 setup broken
 printf '{"mcpServers": {"synapse": {"url": "%s"' "$url" >"$home/.claude.json"
 check "truncated config still exits 0" ''
