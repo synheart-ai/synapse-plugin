@@ -57,6 +57,11 @@ over time, see [Getting the most out of Synapse](https://docs.synheart.ai/synaps
 - Layout: `.claude-plugin/` and `.codex-plugin/` are the two manifests; they share
   `.mcp.json` and `skills/`. `.claude-plugin/marketplace.json` and
   `.agents/plugins/marketplace.json` make this repo its own marketplace.
+- In Claude Code, a check at session start (`hooks/claude-code.json`,
+  `scripts/duplicate-server.sh`) warns when another MCP server also points at Synapse
+  (any name, user, local or project scope) and says how to remove it. It only reads your
+  configuration. It is not in `hooks/hooks.json` on purpose: Codex loads that file, and
+  the check reads Claude Code's files. Tests: `sh tests/duplicate-server.test.sh`.
 
 ## Releasing
 

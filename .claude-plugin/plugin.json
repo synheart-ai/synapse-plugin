@@ -15,6 +15,7 @@
     "adr",
     "rfc"
   ],
+  "hooks": "./hooks/claude-code.json",
   "icon": "./assets/icon.png",
   "license": "MIT",
   "privacyPolicyUrl": "https://synapse.work/privacy-policy"
