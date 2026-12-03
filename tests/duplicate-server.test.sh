@@ -159,13 +159,17 @@ EOF
 check "stdio bridge (mcp-remote)" '\"synapse-remote\"'
 
 setup symlink
-ln -s "$proj" "$tmp/symlink/link"
-cat >"$home/.claude.json" <<EOF
+ln -s "$proj" "$tmp/symlink/link" 2>/dev/null
+if [ -L "$tmp/symlink/link" ]; then # Git Bash on Windows copies instead
+	cat >"$home/.claude.json" <<EOF
 {"projects": {"$(cd "$proj" && pwd -P)": {"mcpServers": {"synapse": {"url": "$url"}}}}}
 EOF
-pdir="$tmp/symlink/link"
-check "project reached through a symlink" 'claude mcp remove synapse --scope local'
-pdir=""
+	pdir="$tmp/symlink/link"
+	check "project reached through a symlink" 'claude mcp remove synapse --scope local'
+	pdir=""
+else
+	echo "skip project reached through a symlink (no symlinks here)"
+fi
 
 setup large
 # A large ~/.claude.json (about 1.5 MB of project history) must stay fast.
