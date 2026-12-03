@@ -1,6 +1,6 @@
 {
   "name": "synapse",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Synapse org-memory MCP server and usage skill for Codex.",
   "author": {
     "name": "Synheart"

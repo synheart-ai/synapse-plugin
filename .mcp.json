@@ -4,10 +4,10 @@
       "type": "http",
       "url": "https://api.synheart.ai/synapse/v1/mcp",
       "headers": {
-        "X-Synheart-Plugin": "synapse-plugin/0.2.0"
+        "X-Synheart-Plugin": "synapse-plugin/0.2.1"
       },
       "http_headers": {
-        "X-Synheart-Plugin": "synapse-plugin/0.2.0"
+        "X-Synheart-Plugin": "synapse-plugin/0.2.1"
       }
     }
   }

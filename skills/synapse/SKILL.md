@@ -31,6 +31,12 @@ Synapse is the organization's memory, behind the `synapse` MCP server.
 6. **Skip Synapse** for questions that are not about this organization (general
    programming, public libraries).
 7. **Save durable knowledge** with `remember` when the user asks; `forget` only on request.
+8. **One Synapse server.** This plugin provides the Synapse server (its tools are named
+   like `mcp__plugin_synapse_synapse__recall`). If you also have the same tools from a
+   server named exactly `synapse` (`mcp__synapse__recall`), it duplicates the plugin's:
+   tell the user once to remove it (Claude Code: `claude mcp remove synapse --scope user`;
+   Codex: `codex mcp remove synapse`) and restart, and use the plugin's tools meanwhile.
+   A server with another name, such as `synapse-dev`, is not a duplicate.
 
 Never put health or biometric data in requests; Synapse only returns coarse delivery
 guidance.
